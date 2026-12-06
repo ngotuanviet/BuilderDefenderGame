@@ -38,7 +38,7 @@ Các ảnh trên được chụp trực tiếp từ giao diện game trong Unity
 - **Khai thác tài nguyên:** thu thập gỗ, đá và vàng; hiệu suất khai thác phụ thuộc vào nguồn tài nguyên xung quanh.
 - **Thi công theo thời gian:** mỗi loại công trình có chi phí và thời gian xây dựng riêng.
 - **Phòng thủ tự động:** tháp tìm mục tiêu trong tầm và bắn tên vào kẻ địch.
-- **Kẻ địch theo đợt:** số lượng kẻ địch tăng theo từng đợt, có thông báo thời gian và hướng xuất hiện.
+- **Kẻ địch theo đợt:** có 90 giây chuẩn bị đầu trận; số địch tăng theo từng đợt: **5 → 10 → 15 → 20 → …**. Chỉ khi hết địch của đợt hiện tại, thời gian nghỉ 40 giây mới bắt đầu đếm để chuẩn bị cho đợt tiếp theo.
 - **Quản lý công trình:** theo dõi máu, sửa chữa bằng vàng hoặc phá dỡ để thu hồi một phần tài nguyên.
 - **Quan sát bản đồ:** di chuyển camera, phóng to/thu nhỏ và theo dõi minimap.
 - **Âm thanh và hiệu ứng:** nhạc nền, âm thanh xây dựng/chiến đấu và hiệu ứng khi công trình hoặc kẻ địch bị phá hủy.
@@ -50,6 +50,22 @@ Các ảnh trên được chụp trực tiếp từ giao diện game trong Unity
 3. Xây công trình khai thác gần nguồn tài nguyên tương ứng để tăng thu nhập.
 4. Dùng tài nguyên xây tháp, mở rộng căn cứ và sửa chữa công trình bị hư hại.
 5. Bảo vệ HQ qua các đợt tấn công. Khi HQ bị phá hủy, màn hình **Game Over** xuất hiện.
+
+Trong 90 giây đầu, hãy ưu tiên xây thêm máy khai thác gỗ, sau đó phát triển nguồn đá và bố trí tháp. Mỗi kẻ địch trong một đợt xuất hiện cách nhau khoảng 1,5–2,5 giây để tránh dồn toàn bộ lực lượng cùng lúc.
+
+Các thông số chuẩn bị, số lượng địch và khoảng cách giữa các lần sinh địch có thể chỉnh trong Inspector của **EnemyWaveManager**.
+
+### Bố trí bản đồ
+
+![Toàn cảnh bản đồ với HQ, các cụm tài nguyên và bốn hướng tấn công](docs/images/map-overview.png)
+
+- HQ nằm ở trung tâm, có nguồn gỗ gần để khởi đầu và khoảng trống xung quanh để xây dựng.
+- Hai cụm gỗ và hai cụm đá gần căn cứ có chỗ trống ở giữa để đặt máy khai thác; các cụm còn lại dành cho mở rộng.
+- Các mỏ vàng nằm xa trung tâm hơn để khuyến khích mở rộng căn cứ.
+- Hai tuyến đường đất giao nhau tại HQ giúp nhận biết bốn hướng tấn công. Các vòng đánh dấu gợi ý vị trí đặt tháp; vẫn có thể xây ở mọi vị trí hợp lệ khác.
+- Địch xuất hiện ở bốn hướng ngoài rìa, cách xa khu khởi đầu và các cụm tài nguyên.
+
+Có thể bố trí lại bằng **Tools → Builder Defender → Arrange Balanced Map** trong Unity Editor khi mở `GameScene`. Công cụ lưu bản sao scene đang mở trước khi sắp xếp, giữ nguyên số lượng tài nguyên và hỗ trợ Undo.
 
 ### Các công trình
 
@@ -126,6 +142,7 @@ Trong mã nguồn hiện tại, [`GameSceneManager.cs`](Assets/Scripts/GameScene
 BuilderDefenderGame/
 ├── Assets/
 │   ├── Animations/          # Animation
+│   ├── Editor/              # Công cụ bố trí bản đồ
 │   ├── Materials/           # Material
 │   ├── Particles/           # Hiệu ứng hạt
 │   ├── Prefabs/             # Prefab công trình, kẻ địch và UI

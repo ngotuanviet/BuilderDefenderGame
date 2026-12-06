@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 public class EnemyWaveManager : MonoBehaviour
 {
@@ -10,13 +9,29 @@ public class EnemyWaveManager : MonoBehaviour
     {
         WaitingToSpawnNextWave,
         SpawningWave,
+        WaitingForWaveToClear,
     }
     public event EventHandler OnWaveNumberChanged;
     [SerializeField] private List<Transform> spawnPositionTransformList;
     [SerializeField] private Transform nextWaveSpawnPositionTransform;
+
+    [Header("Preparation time")]
+    [SerializeField, Min(0f)] private float firstWavePreparationTime = 90f;
+    [SerializeField, Min(0f)] private float preparationTimeBetweenWaves = 40f;
+
+    [Header("Enemy count")]
+    [SerializeField, Min(1)] private int firstWaveEnemyAmount = 5;
+    [SerializeField, Min(1)] private int enemiesAddedPerWave = 5;
+
+    [Header("Time between individual enemies")]
+    [SerializeField, Min(0.1f)] private float minEnemySpawnInterval = 1.5f;
+    [SerializeField, Min(0.1f)] private float maxEnemySpawnInterval = 2.5f;
+    [SerializeField, Min(0f)] private float spawnSpreadRadius = 3f;
+
+    private readonly List<Enemy> enemiesInWave = new List<Enemy>();
     private State state;
     private float nextWaveSpawnTimer;
-    private int wareNumber;
+    private int waveNumber;
     private float nextEnemySpawnTimer;
     private int remainingEnemySpawnAmount;
     private Vector3 spawnPosition;
@@ -26,19 +41,29 @@ public class EnemyWaveManager : MonoBehaviour
     }
     private void Start()
     {
-        state = State.WaitingToSpawnNextWave;
+        if (spawnPositionTransformList == null || spawnPositionTransformList.Count == 0)
+        {
+            Debug.LogError("EnemyWaveManager needs at least one spawn position.", this);
+            enabled = false;
+            return;
+        }
 
-        spawnPosition = spawnPositionTransformList[UnityEngine.Random.Range(0, spawnPositionTransformList.Count)].position;
-        nextWaveSpawnPositionTransform.position = spawnPosition;
-        nextWaveSpawnTimer = 3f;
+        state = State.WaitingToSpawnNextWave;
+        SelectNextSpawnPosition();
+        nextWaveSpawnTimer = firstWavePreparationTime;
     }
     private void Update()
     {
+        if (Time.deltaTime <= 0f || BuildingManager.Instance == null || BuildingManager.Instance.GetHQBuilding() == null)
+        {
+            return;
+        }
+
         switch (state)
         {
             case State.WaitingToSpawnNextWave:
-                nextWaveSpawnTimer -= Time.deltaTime;
-                if (nextWaveSpawnTimer < 0f)
+                nextWaveSpawnTimer = Mathf.Max(0f, nextWaveSpawnTimer - Time.deltaTime);
+                if (nextWaveSpawnTimer <= 0f)
                 {
                     SpawnWave();
                 }
@@ -47,36 +72,51 @@ public class EnemyWaveManager : MonoBehaviour
                 if (remainingEnemySpawnAmount > 0)
                 {
                     nextEnemySpawnTimer -= Time.deltaTime;
-                    if (nextEnemySpawnTimer < 0f)
+                    if (nextEnemySpawnTimer <= 0f)
                     {
-                        nextEnemySpawnTimer = UnityEngine.Random.Range(1f, 0.2f);
-                        Enemy.Create(spawnPosition + UtilsClass.GetRandomDir() * UnityEngine.Random.Range(0f, 10f));
+                        nextEnemySpawnTimer = UnityEngine.Random.Range(minEnemySpawnInterval, Mathf.Max(minEnemySpawnInterval, maxEnemySpawnInterval));
+                        Vector3 spawnOffset = UnityEngine.Random.insideUnitCircle * spawnSpreadRadius;
+                        Enemy enemy = Enemy.Create(spawnPosition + spawnOffset);
+                        enemiesInWave.Add(enemy);
                         remainingEnemySpawnAmount--;
                         if (remainingEnemySpawnAmount <= 0)
                         {
-                            state = State.WaitingToSpawnNextWave;
-                            spawnPosition = spawnPositionTransformList[UnityEngine.Random.Range(0, spawnPositionTransformList.Count)].position;
-                            nextWaveSpawnPositionTransform.position = spawnPosition;
-                            nextWaveSpawnTimer = 15f;
+                            state = State.WaitingForWaveToClear;
                         }
                     }
                 }
                 break;
+            case State.WaitingForWaveToClear:
+                enemiesInWave.RemoveAll(enemy => enemy == null);
+                if (enemiesInWave.Count == 0)
+                {
+                    SelectNextSpawnPosition();
+                    nextWaveSpawnTimer = preparationTimeBetweenWaves;
+                    state = State.WaitingToSpawnNextWave;
+                }
+                break;
         }
-
-
-
     }
     private void SpawnWave()
     {
-        remainingEnemySpawnAmount = 3 + 2 * wareNumber;
+        waveNumber++;
+
+        remainingEnemySpawnAmount = firstWaveEnemyAmount + (waveNumber - 1) * enemiesAddedPerWave;
+        nextEnemySpawnTimer = 0f;
         state = State.SpawningWave;
-        wareNumber++;
         OnWaveNumberChanged?.Invoke(this, EventArgs.Empty);
+    }
+    private void SelectNextSpawnPosition()
+    {
+        spawnPosition = spawnPositionTransformList[UnityEngine.Random.Range(0, spawnPositionTransformList.Count)].position;
+        if (nextWaveSpawnPositionTransform != null)
+        {
+            nextWaveSpawnPositionTransform.position = spawnPosition;
+        }
     }
     public int GetWaveNumber()
     {
-        return wareNumber;
+        return waveNumber;
     }
     public float GetNextWaveSpawnTimer()
     {
